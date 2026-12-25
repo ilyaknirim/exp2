@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛸 Робот, объезжающий препятствия: 7 шагов от ультразвука до лабиринта</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', 'Roboto', sans-serif;
+            background: #eef2f7;
+            color: #1a2530;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px;
+            line-height: 1.6;
+        }
+        h1 {
+            background: #263238;
+            color: white;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 8px 0 #0f161a;
+            font-weight: 600;
+            border-left: 12px solid #aeea00;
+            text-align: center;
+        }
+        h2 {
+            background: #37474f;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 8px;
+            margin-top: 45px;
+            font-weight: 500;
+            border-bottom: 4px solid #aeea00;
+            display: inline-block;
+        }
+        h3 {
+            color: #263238;
+            font-weight: 600;
+            border-left: 6px solid #aeea00;
+            padding-left: 18px;
+            margin: 30px 0 20px;
+        }
+        .exp {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            margin: 30px 0;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+            border: 1px solid #cfd8dc;
+        }
+        .scheme-box {
+            background: #f1f8e9;
+            border: 2px solid #aeea00;
+            border-radius: 12px;
+            padding: 25px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: #263238;
+            border-left: 8px solid #263238;
+        }
+        .code-block {
+            background: #1c262b;
+            color: #e8f5e9;
+            padding: 22px;
+            border-radius: 14px;
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+            font-size: 15px;
+            line-height: 1.6;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            text-align: left;
+            margin: 25px 0;
+            border-left: 8px solid #aeea00;
+        }
+        .fact {
+            background: #f1f8e9;
+            border-left: 8px solid #263238;
+            border-radius: 12px;
+            padding: 18px 25px;
+            margin: 20px 0;
+            font-size: 1.05em;
+        }
+        .warning {
+            background: #ffebee;
+            border-left: 8px solid #c62828;
+            border-radius: 12px;
+            padding: 18px 25px;
+            margin: 20px 0;
+        }
+        .pin-reference {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            background: #263238;
+            color: white;
+            padding: 25px;
+            border-radius: 16px;
+            margin: 30px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+        }
+        td, th {
+            border: 1px solid #cfd8dc;
+            padding: 14px;
+            text-align: left;
+        }
+        th {
+            background: #37474f;
+            color: white;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: white;
+            border-left: 6px solid #263238;
+            padding: 18px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .method-step {
+            background: #fff8e1;
+            border-left: 6px solid #ffa000;
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin: 14px 0;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🛸 РОБОТ, ОБЪЕЗЖАЮЩИЙ ПРЕПЯТСТВИЯ · 7 ШАГОВ ОТ УЛЬТРАЗВУКА ДО ЛАБИРИНТА</h1>
+
+<p style="font-size: 1.3em; background: white; padding: 20px; border-radius: 12px; border-left: 12px solid #aeea00;">
+    Если следователь линии — это «Hello, World!» робототехники, то объезд препятствий — это уже «первая осмысленная беседа». Робот смотрит вокруг, принимает решение и действует. Здесь встречаются ультразвук, сервопривод, логика состояний и память. А ещё — это первый шаг к автономным машинам.
+</p>
+
+<!-- ============== ЧТО ПОНАДОБИТСЯ ============== -->
+<h2>🧰 Что понадобится</h2>
+<div class="exp">
+    <table>
+        <tr><th>Компонент</th><th>Зачем</th><th>Примечание</th></tr>
+        <tr><td>🤖 Шасси 2WD</td><td>Платформа с моторами</td><td>Как в файле №1</td></tr>
+        <tr><td>⚙️ Драйвер L298N</td><td>Управляет моторами</td><td>Или TB6612FNG</td></tr>
+        <tr><td>📏 HC-SR04</td><td>Измеряет расстояние</td><td>Ультразвук, 2–400 см</td></tr>
+        <tr><td>🔄 Сервопривод SG90</td><td>Крутит датчик</td><td>Угол 0–180°</td></tr>
+        <tr><td>🧠 Arduino Uno / Nano</td><td>Мозг</td><td>Nano удобнее</td></tr>
+        <tr><td>🔋 Батарейки 4×AA или 2×18650</td><td>Питание моторов</td><td>Отдельно от Arduino!</td></tr>
+        <tr><td>📦 Корпус или стойка для датчика</td><td>Крепление HC-SR04 на серво</td><td>Можно из картона</td></tr>
+        <tr><td>🧱 Препятствия</td><td>Коробки, книги, стулья</td><td>Лабиринт из коробок</td></tr>
+    </table>
+</div>
+
+<!-- ============== СХЕМА ПОДКЛЮЧЕНИЯ ============== -->
+<div class="pin-reference">
+    <div style="grid-column: 1/-1; margin-bottom: 15px; text-align: center;">
+        <span style="background: #aeea00; color: #263238; padding: 12px 30px; border-radius: 40px; font-weight: 700; font-size: 1.2em;">🔌 БАЗОВОЕ ПОДКЛЮЧЕНИЕ</span>
+    </div>
+    <div><span style="background: #d32f2f; color: white; padding: 5px 12px; border-radius: 20px;">L298N IN1–IN4</span> → D5, D6, D9, D10</div>
+    <div><span style="background: #1565c0; color: white; padding: 5px 12px; border-radius: 20px;">L298N ENA/ENB</span> → D3, D11 (PWM)</div>
+    <div><span style="background: #ffb300; color: black; padding: 5px 12px; border-radius: 20px;">HC-SR04 Trig</span> → D12</div>
+    <div><span style="background: #ffb300; color: black; padding: 5px 12px; border-radius: 20px;">HC-SR04 Echo</span> → D13</div>
+    <div><span style="background: #8e24aa; color: white; padding: 5px 12px; border-radius: 20px;">Сервопривод</span> → D4 (сигнал)</div>
+    <div style="grid-column: 1/-1; margin-top: 20px; background: #0f161a; padding: 20px; border-radius: 12px;">
+        <strong>⚠️ ВАЖНО:</strong> Моторы и сервопривод — «прожорливые». Питание моторов — отдельная батарея 7–12 В на L298N. Сервопривод — от 5 В (можно от Arduino, но лучше от отдельного стабилизатора). Земли (GND) обязательно соединить!
+    </div>
+</div>
+
+<!-- ============== ЭТАП 1 ============== -->
+<h2>📌 ЭТАП 1 · ШАССИ И МОТОРЫ</h2>
+<div class="exp">
+    <h3>🔧 Механика · Крепление · Первый запуск</h3>
+
+    <div class="scheme-box">
+        <strong>🔧 ЧТО ДЕЛАЕМ:</strong> собираем платформу<br>
+        <p style="margin-top: 15px;">Шасси то же, что в файле №1. Отличие — спереди крепим сервопривод с датчиком HC-SR04. Датчик должен смотреть вперёд и крутиться влево-вправо.</p>
+    </div>
+
+    <div class="code-block">
+ПРОЦЕДУРА "СБОРКА ШАССИ С СЕРВО"
+
+1. Прикрути моторы к шасси (как в файле №1)
+2. Надень колёса, установи колесо-опору
+3. Прикрути Arduino и L298N на стойки
+4. Закрепи сервопривод спереди:
+   • двусторонний скотч или винты
+   • вал серво — вертикально вверх
+5. На вал серво надень площадку
+6. Приклей HC-SR04 на площадку:
+   • "глаза" датчика смотрят вперёд
+   • датчик не касается корпуса
+7. Проверь: серво крутится, датчик не цепляет
+   колёса и провода
+
+СОВЕТ:
+  • Датчик должен быть на высоте 5–15 см от пола
+  • Провода к датчику — с запасом, чтобы
+    не натягивались при повороте серво
+    </div>
+
+    <div class="fact">
+        🔬 <strong>ЗАЧЕМ СЕРВО?</strong> Без серво робот видит только вперёд. С серво он может «оглядеться»: повернуть датчик влево, вправо — и выбрать, куда ехать. Это первый шаг к настоящему восприятию пространства. Один датчик + серво = «глаз на шее».
+    </div>
+</div>
+
+<!-- ============== ЭТАП 2 ============== -->
+<h2>📌 ЭТАП 2 · УЛЬТРАЗВУКОВОЙ ДАТЧИК HC-SR04</h2>
+<div class="exp">
+    <h3>🔧 Эхо · Скорость звука · Расстояние</h3>
+
+    <div class="scheme-box">
+        <strong>🔧 ЧТО ДЕЛАЕМ:</strong> учимся измерять расстояние<br>
+        <p style="margin-top: 15px;">HC-SR04 посылает ультразвуковой «пик» и слушает эхо. По времени возврата вычисляет расстояние. Формула: расстояние = время × 0.034 / 2 (скорость звука 343 м/с, делим на 2 — звук летит туда и обратно).</p>
+    </div>
+
+    <div class="code-block">
+// ЭТАП 2: Измеряем расстояние
+// Выводим в Serial Monitor
+
+#define TRIG 12
+#define ECHO 13
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  Serial.println("=== ДАЛЬНОМЕР ===");
+}
+
+void loop() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+
+  long duration = pulseIn(ECHO, HIGH);
+  int distance = duration * 0.034 / 2;
+
+  Serial.print("Расстояние: ");
+  Serial.print(distance);
+  Serial.println(" см");
+
+  delay(500);
+}
+    </div>
+
+    <div class="fact">
+        🦇 <strong>КАК ЭТО РАБОТАЕТ:</strong> Ультразвук — это звук выше 20 кГц, человек его не слышит. Летучая мышь издаёт ультразвук и по эху понимает, где препятствие. HC-SR04 делает то же самое: посылает «пик» на 40 кГц и ждёт отражения. Если препятствие мягкое (одеяло, полотенце) — эхо слабое, датчик может ошибаться.
+    </div>
+
+    <div class="fact">
+        📏 <strong>ОГРАНИЧЕНИЯ:</strong> HC-SR04 видит от 2 до 400 см. Ближе 2 см — «слепнет». Дальше 400 см — не слышит эхо. Угол обзора — около 15°. Если препятствие под углом, датчик может его не заметить. Поэтому и нужен сервопривод — чтобы «оглядываться».
+    </div>
+</div>
+
+<!-- ============== ЭТАП 3 ============== -->
+<h2>📌 ЭТАП 3 · СЕРВОПРИВОД — «ШЕЯ» РОБОТА</h2>
+<div class="exp">
+    <h3>🔧 Угол · Скорость · Сканирование</h3>
+
+    <div class="scheme-box">
+        <strong>🔧 ЧТО ДЕЛАЕМ:</strong> учимся крутить серво<br>
+        <p style="margin-top: 15px;">Сервопривод — это мотор с «памятью». Ему говоришь угол (0–180°), и он поворачивается именно туда. В отличие от обычного мотора, который просто крутится. Это как руль: повернул на 90° — колёса встали под 90°.</p>
+    </div>
+
+    <div class="code-block">
+// ЭТАП 3: Сервопривод крутит датчик
+// Сканируем пространство: влево, прямо, вправо
+
+#include &lt;Servo.h&gt;
+
+#define SERVO_PIN 4
+#define TRIG 12
+#define ECHO 13
+
+Servo scanner;
+
+void setup() {
+  Serial.begin(9600);
+  scanner.attach(SERVO_PIN);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  Serial.println("=== СКАНЕР ===");
+}
+
+void loop() {
+  // Смотрим влево (45°)
+  scanner.write(45);
+  delay(500);
+  int left = measureDistance();
+  Serial.print("Слева: ");
+  Serial.print(left);
+  Serial.println(" см");
+
+  // Смотрим прямо (90°)
+  scanner.write(90);
+  delay(500);
+  int center = measureDistance();
+  Serial.print("Прямо: ");
+  Serial.print(center);
+  Serial.println(" см");
+
+  // Смотрим вправо (135°)
+  scanner.write(135);
+  delay(500);
+  int right = measureDistance();
+  Serial.print("Справа: ");
+  Serial.print(right);
+  Serial.println(" см");
+
+  Serial.println("---");
+  delay(1000);
+}
+
+int measureDistance() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+
+  long duration = pulseIn(ECHO, HIGH);
+  int distance = duration * 0.034 / 2;
+  if (distance &gt; 400) distance = 400;
+  return distance;
+}
+    </div>
+
+    <div class="fact">
+        🔄 <strong>ПОЧЕМУ 45°, 90°, 135°?</strong> Это три направления: лево, центр, право. Можно сканировать чаще (30°, 60°, 90°, 120°, 150°) — тогда робот увидит больше. Но чем больше шагов, тем медленнее сканирование. Для начала хватит трёх направлений.
+    </div>
+
+    <div class="fact">
+        🎯 <strong>ЗАЧЕМ ЖДАТЬ 500 МС?</strong> Сервоприводу нужно время, чтобы повернуться. Если сразу после команды измерить расстояние — датчик ещё не доехал, и мы получим расстояние «в никуда». 500 мс — с запасом. Для быстрых роботов используют 200–300 мс.
+    </div>
+</div>
+
+<!-- ============== ЭТАП 4 ============== -->
+<h2>📌 ЭТАП 4 · ПЕРВЫЙ КОД — ПРОСТОЙ ОБЪЕЗД</h2>
+<div class="exp">
+    <h3>🔧 Логика «если-то» · Один датчик · Поворот</h3>
+
+    <div class="scheme-box">
+        <strong>🔧 ЧТО ДЕЛАЕМ:</strong> простейший алгоритм<br>
+        <p style="margin-top: 15px;">Датчик смотрит вперёд. Если препятствие ближе 20 см — робот поворачивает. Если далеко — едет прямо. Это самый простой алгоритм, но он уже работает.</p>
+    </div>
+
+    <div class="code-block">
+// ЭТАП 4: Простой объезд препятствий
+// Едем вперёд, пока не увидим препятствие.
+// Увидели — поворачиваем.
+
+#define TRIG 12
+#define ECHO 13
+
+#define IN1 5
+#define IN2 6
+#define IN3 9
+#define IN4 10
+#define ENA 3
+#define ENB 11
+
+#define TOO_CLOSE 20   // см
+
+void setup() {
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+  pinMode(ENA, OUTPUT);
+  pinMode(ENB, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int dist = measureDistance();
+  Serial.print("Расстояние: ");
+  Serial.print(dist);
+  Serial.println(" см");
+
+  if (dist &lt; TOO_CLOSE) {
+    Serial.println("Препятствие! Поворачиваем");
+    stop(300);
+    turnRight(200);
+    delay(400);
+  } else {
+    forward(180);
+  }
+}
+
+int measureDistance() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long d = pulseIn(ECHO, HIGH);
+  int dist = d * 0.034 / 2;
+  if (dist &gt; 400) dist = 400;
+  return dist;
+}
+
+void forward(int speed) {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+  analogWrite(ENA, speed); analogWrite(ENB, speed);
+}
+
+void turnRight(int speed) {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW); digitalWrite(IN4, HIGH);
+  analogWrite(ENA, speed); analogWrite(ENB, speed);
+}
+
+void stop(int ms) {
+  analogWrite(ENA, 0);
+  analogWrite(ENB, 0);
+  delay(ms);
+}
+    </div>
+
+    <div class="fact">
+        🧠 <strong>ПОЧЕМУ ЭТО РАБОТАЕТ:</strong> Робот всегда едет вперёд, пока не увидит препятствие. Как только расстояние меньше 20 см — останавливается и поворачивает вправо. Потом снова едет вперёд. Это «реактивное» поведение: без памяти, без плана. Но для простой комнаты этого уже достаточно.
+    </div>
+
+    <div class="fact">
+        ⚠️ <strong>ГДЕ ЛОМАЕТСЯ:</strong> Если робот упёрся в угол — он будет поворачивать вправо, снова видеть препятствие, снова поворачивать. И так пока не выйдет. Если комната замкнутая — робот может застрять в углу. Для этого нужна память и сканирование — следующий этап.
+    </div>
+</div>
+
+<!-- ============== ЭТАП 5 ============== -->
+<h2>📌 ЭТАП 5 · СКАНИРОВАНИЕ И ВЫБОР НАПРАВЛЕНИЯ</h2>
+<div class="exp">
+    <h3>🔧 Три направления · Сравнение · Решение</h3>
+
+    <div class="scheme-box">
+        <strong>🔧 ЧТО ДЕЛАЕМ:</strong> робот «оглядывается» и выбирает<br>
+        <p style="margin-top: 15px;">Вместо «повернуть вправо» робот сначала сканирует: слева, прямо, справа. Потом выбирает направление, где больше свободного места. Это уже не реакция, а решение.</p>
+    </div>
+
+    <div class="code-block">
+// ЭТАП 5: Сканирование и выбор направления
+// Смотрим влево, прямо, вправо — едем туда, где свободнее
+
+#include &lt;Servo.h&gt;
+
+#define SERVO_PIN 4
+#define TRIG 12
+#define ECHO 13
+
+#define IN1 5
+#define IN2 6
+#define IN3 9
+#define IN4 10
+#define ENA 3
+#define ENB 11
+
+#define SAFE_DISTANCE 30   // см
+
+Servo scanner;
+
+void setup() {
+  scanner.attach(SERVO_PIN);
+  scanner.write(90);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
+  pinMode(ENA, OUTPUT); pinMode(ENB, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int center = lookAt(90);
+  Serial.print("Прямо: ");
+  Serial.println(center);
+
+  if (center &gt; SAFE_DISTANCE) {
+    // Впереди свободно — едем
+    forward(180);
+  } else {
+    // Впереди препятствие — сканируем
+    stop(200);
+    int left  = lookAt(45);
+    int right = lookAt(135);
+    Serial.print("Слева: "); Serial.println(left);
+    Serial.print("Справа: "); Serial.println(right);
+
+    if (left &gt; right &amp;&amp; left &gt; SAFE_DISTANCE) {
+      Serial.println("Едем влево");
+      turnLeft(200);
+      delay(500);
+    } else if (right &gt; SAFE_DISTANCE) {
+      Serial.println("Едем вправо");
+      turnRight(200);
+      delay(500);
+    } else {
+      Serial.println("Тупик! Разворачиваемся");
+      turnRight(200);
+      delay(1000);
+    }
+    scanner.write(90);
+    delay(300);
+  }
+}
+
+int lookAt(int angle) {
+  scanner.write(angle);
+  delay(400);
+  return measureDistance();
+}
+
+int measureDistance() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long d = pulseIn(ECHO, HIGH);
+  int dist = d * 0.034 / 2;
+  if (dist &gt; 400) dist = 400;
+  return dist;
+}
+
+void forward(int s) {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+  analogWrite(ENA, s); analogWrite(ENB, s);
+}
+void turnLeft(int s) {
+  digitalWrite(IN1, LOW); digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+  analogWrite(ENA, s); analogWrite(ENB, s);
+}
+void turnRight(int s) {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW); digitalWrite(IN4, HIGH);
+  analogWrite(ENA, s); analogWrite(ENB, s);
+}
+void stop(int ms) {
+  analogWrite(ENA, 0); analogWrite(ENB, 0); delay(ms);
+}
+    </div>
+
+    <div class="fact">
+        🧭 <strong>ЧТО ИЗМЕНИЛОСЬ:</strong> Робот больше не «тыкается» в препятствие. Он сначала смотрит в три стороны, потом выбирает. Это уже не рефлекс, а осознанное решение. Так работают настоящие роботы-пылесосы: они сканируют комнату и строят карту.
+    </div>
+
+    <div class="fact">
+        🎯 <strong>ПОЧЕМУ «СВОБОДНЕЕ» = «ЛУЧШЕ»:</strong> Если слева 50 см, а справа 30 см — робот поедет влево. Это эвристика «максимального свободного пространства». В реальных роботах используют более сложные оценки: расстояние + направление + история. Но для начала и это работает.
+    </div>
+</div>
+
+<!-- ============== ЭТАП 6 ============== -->
+<h2>📌 ЭТАП 6 · КОНЕЧНЫЙ АВТОМАТ — ПАМЯТЬ И СОСТОЯНИЯ</h2>
+<div class="exp">
+    <h3>🔧 Состояния · Переходы · Гистерезис</h3>
+
+    <div class="scheme-box">
+        <strong>🔧 ЧТО ДЕЛАЕМ:</strong> робот помнит, что делал<br>
+        <p style="margin-top: 15px;">До сих пор робот каждый раз «забывал» всё. Теперь он помнит состояние: «еду прямо», «объезжаю», «разворачиваюсь». И переходит между состояниями по событиям. Это конечный автомат — основа любого поведения робота.</p>
+    </div>
+
+    <div class="code-block">
+// ЭТАП 6: Конечный автомат
+// Состояния: FORWARD, SCAN, TURN_LEFT, TURN_RIGHT, BACKUP
+// Робот помнит, что делает, и не дёргается
+
+#include &lt;Servo.h&gt;
+
+#define SERVO_PIN 4
+#define TRIG 12
+#define ECHO 13
+
+#define IN1 5
+#define IN2 6
+#define IN3 9
+#define IN4 10
+#define ENA 3
+#define ENB 11
+
+#define SAFE_DISTANCE 30
+#define TOO_CLOSE 15
+
+enum State { FORWARD, SCAN, TURN_LEFT, TURN_RIGHT, BACKUP };
+
+State state = FORWARD;
+unsigned long stateStart = 0;
+
+Servo scanner;
+
+void setup() {
+  scanner.attach(SERVO_PIN);
+  scanner.write(90);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
+  pinMode(ENA, OUTPUT); pinMode(ENB, OUTPUT);
+  Serial.begin(9600);
+  stateStart = millis();
+}
+
+void loop() {
+  switch (state) {
+    case FORWARD:
+      forward(180);
+      if (measureDistance() &lt; SAFE_DISTANCE) {
+        enter(SCAN);
+      }
+      break;
+
+    case SCAN:
+      stop(0);
+      scanner.write(90); delay(200);
+      int center = measureDistance();
+      scanner.write(45); delay(400);
+      int left = measureDistance();
+      scanner.write(135); delay(400);
+      int right = measureDistance();
+      scanner.write(90); delay(200);
+
+      if (center &gt; SAFE_DISTANCE) {
+        enter(FORWARD);
+      } else if (left &gt; right &amp;&amp; left &gt; SAFE_DISTANCE) {
+        enter(TURN_LEFT);
+      } else if (right &gt; SAFE_DISTANCE) {
+        enter(TURN_RIGHT);
+      } else {
+        enter(BACKUP);
+      }
+      break;
+
+    case TURN_LEFT:
+      turnLeft(200);
+      if (millis() - stateStart &gt; 600) {
+        enter(FORWARD);
+      }
+      break;
+
+    case TURN_RIGHT:
+      turnRight(200);
+      if (millis() - stateStart &gt; 600) {
+        enter(FORWARD);
+      }
+      break;
+
+    case BACKUP:
+      backward(150);
+      if (millis() - stateStart &gt; 800) {
+        enter(TURN_RIGHT);
+      }
+      break;
+  }
+}
+
+void enter(State s) {
+  state = s;
+  stateStart = millis();
+  Serial.print("→ ");
+  Serial.println(s);
+}
+
+int measureDistance() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long d = pulseIn(ECHO, HIGH);
+  int dist = d * 0.034 / 2;
+  if (dist &gt; 400) dist = 400;
+  return dist;
+}
+
+void forward(int s) {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+  analogWrite(ENA, s); analogWrite(ENB, s);
+}
+void backward(int s) {
+  digitalWrite(IN1, LOW); digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, LOW); digitalWrite(IN4, HIGH);
+  analogWrite(ENA, s); analogWrite(ENB, s);
+}
+void turnLeft(int s) {
+  digitalWrite(IN1, LOW); digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+  analogWrite(ENA, s); analogWrite(ENB, s);
+}
+void turnRight(int s) {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW); digitalWrite(IN4, HIGH);
+  analogWrite(ENA, s); analogWrite(ENB, s);
+}
+void stop(int ms) {
+  analogWrite(ENA, 0); analogWrite(ENB, 0); if (ms &gt; 0) delay(ms);
+}
+    </div>
+
+    <div class="fact">
+        🧠 <strong>ЧТО ТАКОЕ КОНЕЧНЫЙ АВТОМАТ:</strong> Это набор состояний и правил перехода между ними. Как светофор: красный → зелёный → жёлтый → красный. Робот тоже: «еду прямо» → «увидел препятствие» → «сканирую» → «поворачиваю» → «еду прямо». Пока он в одном состоянии, он делает одно действие. Событие меняет состояние.
+    </div>
+
+    <div class="fact">
+        ⏱️ <strong>ЗАЧЕМ stateStart?</strong> Чтобы поворот длился ровно 600 мс, а не «пока не надоест». Мы запоминаем, когда вошли в состояние, и сравниваем с текущим временем. Это простой таймер без <code>delay()</code> — робот не «замирает», а продолжает реагировать.
+    </div>
+</div>
+
+<!-- ============== ЭТАП 7 ============== -->
+<h2>📌 ЭТАП 7 · ЛАБИРИНТ И СОРЕВНОВАНИЯ</h2>
+<div class="exp">
+    <h3>🔧 Трасса · Правило правой руки · Время</h3>
+
+    <div class="scheme-box">
+        <strong>🔧 ЧТО ДЕЛАЕМ:</strong> строим лабиринт и соревнуемся<br>
+        <p style="margin-top: 15px;">Лабиринт из коробок или книг. Робот должен найти выход. Классический алгоритм — «правило правой руки»: всегда держись правой стены. Работает для любого лабиринта без островов.</p>
+    </div>
+
+    <div class="code-block">
+ИДЕИ ДЛЯ ТРАСС
+
+УРОВЕНЬ 1: КОРИДОР
+  • Две стены, робот едет между ними
+  • Задача: не врезаться и доехать до конца
+
+УРОВЕНЬ 2: КОМНАТА С ПРЕПЯТСТВИЯМИ
+  • 3–5 коробок на полу
+  • Задача: объехать все и вернуться
+
+УРОВЕНЬ 3: ЛАБИРИНТ
+  • Стены из коробок, повороты 90°
+  • Задача: найти выход
+  • Алгоритм: правило правой руки
+
+УРОВЕНЬ 4: ГОНКА
+  • Два робота на одной трассе
+  • Кто быстрее проедет — тот победил
+
+ПРАВИЛО ПРАВОЙ РУКИ:
+  1. Едем вперёд
+  2. Если справа свободно — поворачиваем направо
+  3. Если справа стена, а прямо свободно — едем прямо
+  4. Если прямо стена — поворачиваем налево
+  5. Повторяем, пока не выйдем
+
+  Это гарантирует выход из любого лабиринта
+  без "островов" (замкнутых областей)
+    </div>
+
+    <div class="fact">
+        🏁 <strong>ПОЧЕМУ ЭТО РАБОТАЕТ:</strong> Правило правой руки — это математически доказанный алгоритм. Если всегда держаться правой стены, вы обойдёте все стены лабиринта и рано или поздно найдёте выход. Работает для любого связного лабиринта без «островов». Это как идти по лабиринту, касаясь правой рукой стены.
+    </div>
+
+    <div class="fact">
+        🏆 <strong>СОРЕВНОВАНИЯ:</strong> Объезд препятствий — это тоже спорт. Проводятся соревнования «Robot Challenge», «RoboCup Rescue», где роботы ищут выход из лабиринта, объезжают препятствия, спасают «пострадавших». Лучшие роботы используют SLAM (одновременная локализация и картографирование) — строят карту и планируют путь.
+    </div>
+</div>
+
+<!-- ============== МЕТОДИКА ОБУЧЕНИЯ ЯЗЫКУ ============== -->
+<h2>🎓 МЕТОДИКА: КАК УЧИТЬ НАЧИНАЮЩИХ ЯЗЫКУ</h2>
+<div class="exp">
+    <p style="font-size: 1.15em;">
+        Робототехника — это не только железо. Это ещё и <strong>язык</strong>: язык программирования, язык команд, язык роботов. Ниже — методика, как шаг за шагом вводить ребёнка в этот язык, не перегружая и не отпугивая.
+    </p>
+
+    <h3>📌 Принцип 1: Язык — это не синтаксис, а диалог</h3>
+    <div class="method-step">
+        <strong>Что делать:</strong> Начинайте не с «выучи синтаксис», а с «скажи роботу, что делать». Каждая программа — это разговор: «Я хочу, чтобы ты...». Ребёнок сначала формулирует желание на русском, потом переводит на язык Arduino.
+        <br><br>
+        <strong>Пример:</strong> «Я хочу, чтобы робот ехал, пока не увидит стену» → <code>while (measureDistance() &gt; 20) { forward(); }</code>. Сначала слова, потом код.
+    </div>
+
+    <h3>📌 Принцип 2: Лестница языков</h3>
+    <div class="method-step">
+        <strong>Что делать:</strong> Не начинайте сразу с C++. Используйте лестницу:
+        <ul>
+            <li><strong>Ступень 1 (7–9 лет):</strong> Scratch / mBlock — блочное программирование. Робот оживает без текста.</li>
+            <li><strong>Ступень 2 (9–11 лет):</strong> Arduino IDE с готовыми скетчами. Ребёнок <em>меняет</em> числа и видит результат.</li>
+            <li><strong>Ступень 3 (11–13 лет):</strong> Arduino IDE с нуля. Пишет простые скетчи сам.</li>
+            <li><strong>Ступень 4 (13+):</strong> Python + библиотеки. Переход к сложным проектам.</li>
+        </ul>
+        <strong>Правило:</strong> не переходите на следующую ступень, пока ребёнок не чувствует себя уверенно на текущей.
+    </div>
+
+    <h3>📌 Принцип 3: Читать код — важнее, чем писать</h3>
+    <div class="method-step">
+        <strong>Что делать:</strong> 70% времени — читать чужой код и объяснять его своими словами. 30% — писать свой. Начинающие не должны «изобретать» программы с нуля — они должны <em>понимать</em> готовые.
+        <br><br>
+        <strong>Упражнение «Объясни строку»:</strong> Возьмите скетч из этого файла. Попросите ребёнка объяснить каждую строку: «Что делает <code>digitalWrite(IN1, HIGH)</code>? Почему <code>HIGH</code>? Что будет, если поменять на <code>LOW</code>?»
+    </div>
+
+    <h3>📌 Принцип 4: Модификация вместо создания</h3>
+    <div class="method-step">
+        <strong>Что делать:</strong> Дайте работающий скетч и попросите изменить <em>одну</em> вещь. Не «напиши программу», а «поменяй скорость с 180 на 255» или «сделай порог 30 см вместо 20». Ребёнок видит причинно-следственную связь: изменил число — изменилось поведение.
+        <br><br>
+        <strong>Прогрессия:</strong> 1 число → 2 числа → логическое условие → новый блок кода → своя функция.
+    </div>
+
+    <h3>📌 Принцип 5: Ошибка — это часть языка</h3>
+    <div class="method-step">
+        <strong>Что делать:</strong> Не бойтесь ошибок. Каждая ошибка — это диалог с роботом: «Робот не понял, потому что...». Учите читать сообщения об ошибках Arduino IDE: «expected ';'» — «забыл точку с запятой». Это тоже язык.
+        <br><br>
+        <strong>Упражнение «Сломай и почини»:</strong> Дайте рабочий скетч с одной намеренной ошибкой. Ребёнок должен найти и исправить. Это учит отладке — главному навыку программиста.
+    </div>
+
+    <h3>📌 Принцип 6: Словарь робототехника</h3>
+    <div class="method-step">
+        <strong>Что делать:</strong> Ведите глоссарий. Каждое новое слово — на карточку: «ШИМ (PWM) — быстрое мигание, глаз видит как яркость», «Гистерезис — разные пороги для включения и выключения», «Конечный автомат — набор состояний и переходов». Ребёнок должен не заучивать, а <em>использовать</em> слова в объяснениях.
+    </div>
+
+    <h3>📌 Принцип 7: Парное программирование</h3>
+    <div class="method-step">
+        <strong>Что делать:</strong> Два ребёнка за одним компьютером. Один — «водитель» (пишет код), второй — «штурман» (читает, проверяет, предлагает). Через 15 минут меняются. Это учит и языку, и коммуникации, и командной работе.
+    </div>
+
+    <h3>📌 Принцип 8: Проект каждую неделю</h3>
+    <div class="method-step">
+        <strong>Что делать:</strong> Каждую неделю — маленький законченный проект. Не «изучаем циклы», а «делаем мигалку, которая мигает 5 раз и гаснет». Знание приходит через проект, а не наоборот.
+        <br><br>
+        <strong>Формат:</strong> понедельник — идея, среда — сборка, пятница — демонстрация. В конце — «что я узнал» и «что было сложно».
+    </div>
+
+    <h3>📌 Принцип 9: Робот «говорит» — учись слушать</h3>
+    <div class="method-step">
+        <strong>Что делать:</strong> Учите ребёнка «слышать» робота. Serial Monitor — это голос робота. Он говорит: «Расстояние: 25 см», «Препятствие! Поворачиваем». Ребёнок должен читать эти сообщения и понимать, что происходит. Это учит и языку, и отладке.
+        <br><br>
+        <strong>Упражнение:</strong> «Робот молчит. Добавь в код <code>Serial.println()</code>, чтобы он рассказал, что делает. Прочитай его рассказ и найди, где он ошибся».
+    </div>
+
+    <h3>📌 Принцип 10: От языка робота — к языку людей</h3>
+    <div class="method-step">
+        <strong>Что делать:</strong> В конце каждого проекта — устная защита. Ребёнок рассказывает: «Мой робот делает то-то, потому что...». Это учит переводить код на человеческий язык — главный навык инженера. Если ты не можешь объяснить, что делает твой код, — ты его не понимаешь.
+    </div>
+
+    <div class="fact">
+        🎯 <strong>ГЛАВНАЯ ИДЕЯ:</strong> Язык программирования — это не набор команд, а способ думать. Робототехника даёт ребёнку <em>физическую обратную связь</em>: код превращается в движение, свет, звук. Это самый быстрый способ понять, что язык — это власть над реальностью.
+    </div>
+</div>
+
+<!-- ============== ТАБЛИЦА КОМПОНЕНТОВ ============== -->
+<h2>📋 ШПАРГАЛКА: ЧТО КУДА</h2>
+<div class="exp">
+    <table>
+        <tr><th>Компонент</th><th>Куда подключать</th><th>Важно!</th></tr>
+        <tr><td>⚙️ L298N IN1–IN4</td><td>D5, D6, D9, D10</td><td>Направление моторов</td></tr>
+        <tr><td>⚙️ L298N ENA/ENB</td><td>D3, D11 (PWM)</td><td>Скорость моторов</td></tr>
+        <tr><td>📏 HC-SR04 Trig</td><td>D12</td><td>Посылает импульс</td></tr>
+        <tr><td>📏 HC-SR04 Echo</td><td>D13</td><td>Принимает эхо</td></tr>
+        <tr><td>🔄 Сервопривод</td><td>D4 (сигнал)</td><td>Питание 5 В</td></tr>
+        <tr><td>🔋 Питание моторов</td><td>7–12 В на L298N</td><td>Отдельная батарея!</td></tr>
+        <tr><td>🔌 Питание Arduino</td><td>USB или 5 В</td><td>Общий GND с L298N</td></tr>
+    </table>
+</div>
+
+<!-- ============== 5 ФАКТОВ ============== -->
+<h2>🧠 5 ФАКТОВ ОБ ОБЪЕЗДЕ ПРЕПЯТСТВИЙ</h2>
+<div class="exp">
+    <div class="fact">1️⃣ <strong>Первый автономный робот-«черепаха» появился в 1948 году.</strong> Уильям Грей Уолтер создал Tortoise — робота, который реагировал на свет и объезжал препятствия. Это был первый шаг к автономным машинам.</div>
+    <div class="fact">2️⃣ <strong>Ультразвук — не только для роботов.</strong> Летучие мыши, дельфины, некоторые птицы используют эхолокацию. А человек придумал сонар для подводных лодок и УЗИ для медицины — всё тот же принцип.</div>
+    <div class="fact">3️⃣ <strong>Конечный автомат — основа любого поведения.</strong> Даже сложные роботы (автопилоты, марсоходы) внутри имеют набор состояний и правил перехода. Просто состояний больше.</div>
+    <div class="fact">4️⃣ <strong>SLAM — следующий шаг.</strong> Роботы-пылесосы и марсоходы используют SLAM (Simultaneous Localization and Mapping) — одновременно строят карту и определяют своё положение. Это уже не «если-то», а вероятностные алгоритмы.</div>
+    <div class="fact">5️⃣ <strong>Марсоход Perseverance объезжает препятствия сам.</strong> Он получает команды с Земли, но решения о том, куда ехать, принимает на месте. У него есть камеры, лазер и алгоритмы планирования пути — те же принципы, что мы изучаем.</div>
+</div>
+
+<!-- ============== ЗАДАЧИ ============== -->
+<h2>📌 ЗАДАНИЯ ДЛЯ ЮНЫХ ИНЖЕНЕРОВ</h2>
+<div class="exp">
+    <div style="background: #f1f8e9; padding: 20px; border-radius: 12px; margin-bottom: 15px;">
+        <strong style="font-size: 1.2em;">🔹 Уровень 1 (для начинающих)</strong>
+        <ul style="margin-top: 12px;">
+            <li>Собери робота с одним датчиком и простым объездом</li>
+            <li>Поменяй порог с 20 на 30 см — как изменится поведение?</li>
+            <li>Добавь <code>Serial.println()</code>, чтобы робот «рассказывал», что делает</li>
+        </ul>
+    </div>
+
+    <div style="background: #fff3e0; padding: 20px; border-radius: 12px; margin-bottom: 15px;">
+        <strong style="font-size: 1.2em;">🔸 Уровень 2 (для смелых)</strong>
+        <ul style="margin-top: 12px;">
+            <li>Добавь сервопривод и сканирование в три стороны</li>
+            <li>Реализуй конечный автомат с состояниями FORWARD, SCAN, TURN</li>
+            <li>Сделай «правило правой руки» для лабиринта</li>
+        </ul>
+    </div>
+
+    <div style="background: #c8e6c9; padding: 20px; border-radius: 12px;">
+        <strong style="font-size: 1.2em;">🔹 Уровень 3 (для будущих инженеров)</strong>
+        <ul style="margin-top: 12px;">
+            <li>Добавь энкодеры и считай пройденное расстояние</li>
+            <li>Реализуй SLAM-лайт: запоминай стены и строй карту</li>
+            <li>Участвуй в соревнованиях или устрой гонку с друзьями</li>
+        </ul>
+    </div>
+</div>
+
+<!-- ============== ПРИМЕНЕНИЯ ============== -->
+<h2>🏭 ГДЕ ЭТО ВСТРЕЧАЕТСЯ В ЖИЗНИ</h2>
+<div class="exp">
+    <div class="grid">
+        <div class="card"><strong>🧹 Роботы-пылесосы</strong><br>Объезжают мебель, строят карту квартиры</div>
+        <div class="card"><strong>🚗 Автопилоты</strong><br>Обнаруживают препятствия и объезжают их</div>
+        <div class="card"><strong>🏭 Складские роботы</strong><br>Ездят между стеллажами, объезжают людей</div>
+        <div class="card"><strong>🚀 Марсоходы</strong><br>Объезжают камни и кратеры на Марсе</div>
+        <div class="card"><strong>🏥 Больничные роботы</strong><br>Развозят лекарства по коридорам</div>
+        <div class="card"><strong>🎓 Образование</strong><br>Объезд препятствий — вторая задача после line follower</div>
+    </div>
+</div>
+
+<!-- ============== ЗАКЛЮЧЕНИЕ ============== -->
+<div style="background: linear-gradient(145deg, #263238, #0f161a); color: white; padding: 40px; border-radius: 16px; margin-top: 50px;">
+    <h2 style="background: none; color: #aeea00; border: none; padding: 0; margin-top: 0; display: block;">📌 ВЫВОДЫ</h2>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+        <div>
+            <p style="font-size: 1.2em; margin-bottom: 20px;">Что вы освоили:</p>
+            <ul style="list-style-type: none; padding-left: 0;">
+                <li style="margin-bottom: 12px;">✓ Сборка шасси с сервоприводом</li>
+                <li style="margin-bottom: 12px;">✓ Ультразвуковой датчик HC-SR04</li>
+                <li style="margin-bottom: 12px;">✓ Сервопривод и сканирование</li>
+                <li style="margin-bottom: 12px;">✓ Простой объезд препятствий</li>
+                <li style="margin-bottom: 12px;">✓ Сканирование и выбор направления</li>
+                <li style="margin-bottom: 12px;">✓ Конечный автомат и состояния</li>
+                <li style="margin-bottom: 12px;">✓ Лабиринт и правило правой руки</li>
+            </ul>
+        </div>
+        <div>
+            <p style="font-size: 1.2em; margin-bottom: 20px;">Куда двигаться дальше:</p>
+            <ul style="list-style-type: none; padding-left: 0;">
+                <li style="margin-bottom: 12px;">➡ SLAM и картографирование</li>
+                <li style="margin-bottom: 12px;">➡ Компьютерное зрение (камеры, OpenCV)</li>
+                <li style="margin-bottom: 12px;">➡ Планирование пути (A*, Dijkstra)</li>
+                <li style="margin-bottom: 12px;">➡ Робот-сумо и другие соревнования</li>
+            </ul>
+        </div>
+    </div>
+    
+</div>
+
+</body>
+</html>
